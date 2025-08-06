@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Menu Pemesanan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 p-6">
+  <h1 class="text-4xl font-bold text-center mb-10">Daftar Menu</h1>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="menu-list">
+    <!-- Menu ditampilkan lewat JS -->
+  </div>
+
+  <!-- Formulir Nama saja -->
+  <div class="mt-10 max-w-2xl mx-auto bg-white p-6 rounded-xl shadow-lg">
+    <h2 class="text-xl font-bold mb-4">Data Pemesan</h2>
+    <div class="mb-6">
+      <label class="block mb-1 font-medium">Nama Anda</label>
+      <input type="text" id="buyer-name" class="w-full border px-4 py-2 rounded" placeholder="Masukkan nama Anda" />
+    </div>
+
+    <h2 class="text-2xl font-bold mb-4">Pesanan Anda</h2>
+    <ul id="cart-list" class="mb-4 text-lg"></ul>
+    <p class="text-xl font-semibold">Total: <span id="total">Rp 0</span></p>
+
+    <div class="flex flex-wrap gap-4 mt-6">
+      <button onclick="sendToWhatsApp()" class="bg-green-500 text-white px-4 py-2 rounded hover:bg-green-600">
+        Kirim WhatsApp
+      </button>
+      <button onclick="window.print()" class="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600">Cetak</button>
+      <button onclick="resetCart()" class="bg-red-500 text-white px-4 py-2 rounded hover:bg-red-600">Reset</button>
+    </div>
+  </div>
+
+  <script>
+    const menus = [
+      { name: "Mie Ayam", price: 15000, img: "https://doyan-masak.com/wp-content/uploads/2022/02/mie-ayam-sederhana.jpeg" },
+      { name: "Bakso", price: 18000, img: "https://3.bp.blogspot.com/-CXEm7Ch4USk/WaF_bosHvlI/AAAAAAAADwM/MJoNuT0SwVYR3zkTydIoVkSv8_NQsKGYgCLcBGAs/s1600/cara%2Bmembuat%2Bbakso%2Burat.jpg" },
+      { name: "Steak Ayam", price: 25000, img: "https://asset.kompas.com/crops/WG0HBHsYEVx3G7EjN9KWqP2JnGI=/0x37:1280x890/750x500/data/photo/2021/02/09/602264bda959b.jpg" },
+      { name: "Steak Sapi", price: 35000, img: "https://3.bp.blogspot.com/-TxAjMDkiax4/UmFXC3-AP4I/AAAAAAAAAGU/JF60W7nesO0/s1600/resep+steak+daging+sapi+spesial+lezat.jpg" },
+      { name: "Nasi Padang", price: 20000, img: "https://images.deliveryhero.io/image/fd-my/LH/bakr-hero.jpg" },
+      { name: "Es Teh", price: 5000, img: "https://www.astronauts.id/blog/wp-content/uploads/2023/03/Beberapa-Resep-Es-Teh-Manis-Yang-Enggak-Ngebosenin-Untuk-Buka-Puasa.jpg" },
+      { name: "Es Jeruk", price: 6000, img: "https://www.cookmeindonesian.com/wp-content/uploads/2021/09/es-jeruk-final2.jpg" },
+    ];
+
+    const cart = {};
+    const qtyState = {};
+
+    function renderMenu() {
+      const container = document.getElementById("menu-list");
+      menus.forEach(menu => {
+        const div = document.createElement("div");
+        div.className = "bg-white shadow-md rounded-xl p-6";
+        div.innerHTML = `
+          <img src="${menu.img}" alt="${menu.name}" class="w-full h-48 object-cover rounded-xl" />
+          <h2 class="text-2xl font-semibold mt-4">${menu.name}</h2>
+          <p class="text-gray-700 text-lg">Rp${menu.price.toLocaleString()}</p>
+          <div class="flex items-center justify-center mt-4 gap-6">
+            <button onclick="changeQty('${menu.name}', -1)" class="text-3xl font-bold bg-gray-200 w-10 h-10 rounded-full">−</button>
+            <span id="qty-${menu.name}" class="text-2xl font-bold">1</span>
+            <button onclick="changeQty('${menu.name}', 1)" class="text-3xl font-bold bg-gray-200 w-10 h-10 rounded-full">＋</button>
+          </div>
+          <button onclick="addToCart('${menu.name}', ${menu.price})" class="text-2xl mt-6 w-full bg-yellow-500 text-white px-4 py-3 rounded-2xl hover:bg-yellow-600 transition">➕ Pesan</button>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    function changeQty(name, delta) {
+      const qtySpan = document.getElementById(`qty-${name}`);
+      if (!qtyState[name]) qtyState[name] = 1;
+      qtyState[name] += delta;
+      if (qtyState[name] < 1) qtyState[name] = 1;
+      qtySpan.textContent = qtyState[name];
+    }
+
+    function addToCart(name, price) {
+      const qty = qtyState[name] || 1;
+      if (!cart[name]) {
+        cart[name] = { price, qty };
+      } else {
+        cart[name].qty += qty;
+      }
+      qtyState[name] = 1;
+      document.getElementById(`qty-${name}`).textContent = 1;
+      updateCart();
+    }
+
+    function updateCart() {
+      const list = document.getElementById("cart-list");
+      list.innerHTML = "";
+      let total = 0;
+      for (const item in cart) {
+        const { price, qty } = cart[item];
+        const subtotal = price * qty;
+        total += subtotal;
+        const li = document.createElement("li");
+        li.textContent = `${item} x ${qty} = Rp${subtotal.toLocaleString()}`;
+        list.appendChild(li);
+      }
+      document.getElementById("total").textContent = `Rp ${total.toLocaleString()}`;
+    }
+
+    function sendToWhatsApp() {
+      const name = document.getElementById("buyer-name").value.trim();
+
+      if (!name) {
+        alert("Mohon isi nama Anda terlebih dahulu.");
+        return;
+      }
+
+      if (Object.keys(cart).length === 0) {
+        alert("Pesanan Anda masih kosong.");
+        return;
+      }
+
+      // Nomor WhatsApp penjual, gunakan format internasional tanpa tanda +, misal "6281234567890"
+      const sellerPhone = "6283107936220";
+
+      let message = `*PESANAN BARU*\n\n`;
+      message += `Nama: ${name}\n`;
+      message += `Pesanan:\n`;
+      for (const item in cart) {
+        message += `- ${item} x ${cart[item].qty}\n`;
+      }
+      message += `\nTotal: ${document.getElementById("total").textContent}`;
+
+      // Encode URI komponen agar pesan bisa terbaca benar di WhatsApp
+      const url = `https://wa.me/${sellerPhone}?text=${encodeURIComponent(message)}`;
+
+      window.open(url, "_blank");
+    }
+
+    function resetCart() {
+      for (const key in cart) delete cart[key];
+      for (const key in qtyState) qtyState[key] = 1;
+      document.querySelectorAll("[id^='qty-']").forEach(el => (el.textContent = 1));
+      updateCart();
+    }
+
+    renderMenu();
+  </script>
+</body>
+</html>
